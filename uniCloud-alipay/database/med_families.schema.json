@@ -1,0 +1,50 @@
+{
+  "bsonType": "object",
+  "required": [
+    "name",
+    "owner_uid",
+    "invite_code",
+    "invite_expires_at",
+    "member_uids"
+  ],
+  "permission": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  },
+  "properties": {
+    "_id": {
+      "bsonType": "string",
+      "description": "记录主键"
+    },
+    "name": {
+      "bsonType": "string"
+    },
+    "owner_uid": {
+      "bsonType": "string",
+      "foreignKey": "uni-id-users._id"
+    },
+    "invite_code": {
+      "bsonType": "string",
+      "pattern": "^[0-9]{6}$"
+    },
+    "invite_expires_at": {
+      "bsonType": "timestamp",
+      "description": "邀请码截止时间（毫秒）"
+    },
+    "member_uids": {
+      "bsonType": "array",
+      "items": {
+        "bsonType": "string",
+        "foreignKey": "uni-id-users._id"
+      }
+    },
+    "create_date": {
+      "bsonType": "timestamp",
+      "defaultValue": {
+        "$env": "now"
+      }
+    }
+  }
+}

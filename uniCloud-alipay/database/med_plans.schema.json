@@ -1,0 +1,113 @@
+{
+  "bsonType": "object",
+  "required": [
+    "family_id",
+    "member_id",
+    "box_item_id",
+    "drug_name",
+    "source",
+    "single_dose_qty",
+    "single_dose_unit",
+    "remind_times",
+    "repeat_rule",
+    "start_date",
+    "status"
+  ],
+  "permission": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  },
+  "properties": {
+    "_id": {
+      "bsonType": "string",
+      "description": "记录主键"
+    },
+    "family_id": {
+      "bsonType": "string",
+      "foreignKey": "med_families._id"
+    },
+    "member_id": {
+      "bsonType": "string",
+      "foreignKey": "med_members._id"
+    },
+    "box_item_id": {
+      "bsonType": "string",
+      "foreignKey": "med_box_items._id"
+    },
+    "drug_name": {
+      "bsonType": "string"
+    },
+    "source": {
+      "bsonType": "string",
+      "enum": [
+        "manual",
+        "prescription_vlm"
+      ]
+    },
+    "prescription_record_id": {
+      "bsonType": "string",
+      "foreignKey": "med_medical_records._id"
+    },
+    "single_dose_qty": {
+      "bsonType": "double",
+      "minimum": 0
+    },
+    "single_dose_unit": {
+      "bsonType": "string"
+    },
+    "meal_timing": {
+      "bsonType": "string",
+      "enum": [
+        "before_meal",
+        "after_meal",
+        "with_meal",
+        "bedtime",
+        "anytime"
+      ]
+    },
+    "remind_times": {
+      "bsonType": "array",
+      "items": {
+        "bsonType": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      }
+    },
+    "repeat_rule": {
+      "bsonType": "string",
+      "enum": [
+        "daily",
+        "interval_days",
+        "weekdays",
+        "as_needed"
+      ]
+    },
+    "start_date": {
+      "bsonType": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "end_date": {
+      "bsonType": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "alarm_level": {
+      "bsonType": "string",
+      "enum": [
+        "strong",
+        "normal"
+      ]
+    },
+    "status": {
+      "bsonType": "string",
+      "enum": [
+        "active",
+        "paused",
+        "completed"
+      ]
+    },
+    "notes": {
+      "bsonType": "string"
+    }
+  }
+}

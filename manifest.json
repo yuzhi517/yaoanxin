@@ -1,0 +1,50 @@
+{
+  "name": "药安心",
+  "appid": "",
+  "description": "家庭药品与健康档案管理",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "vueVersion": "3",
+  "app-plus": {
+    "usingComponents": true,
+    "compilerVersion": 3,
+    "modules": {
+      "Camera": {},
+      "Push": {},
+      "Barcode": {},
+      "Gallery": {}
+    },
+    "distribute": {
+      "sdkConfigs": {
+        "push": { "unipush": { "version": "2", "offline": true } }
+      },
+      "android": {
+        "permissions": [
+          "<uses-permission android:name=\"android.permission.CAMERA\"/>",
+          "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/>",
+          "<uses-permission android:name=\"android.permission.SCHEDULE_EXACT_ALARM\"/>",
+          "<uses-permission android:name=\"android.permission.INTERNET\"/>",
+          "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>"
+        ]
+      },
+      "ios": {
+        "privacyDescription": {
+          "NSCameraUsageDescription": "用于扫描药品条码和拍摄药盒。",
+          "NSPhotoLibraryUsageDescription": "用于从相册选择药盒或说明书照片。",
+          "NSPhotoLibraryAddUsageDescription": "经您确认后，将就医用药汇总报告保存到相册。",
+          "NSUserNotificationsUsageDescription": "用于在您开启用药提醒后发送通知。"
+        }
+      }
+    }
+  },
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": true,
+      "es6": true,
+      "minified": true
+    },
+    "usingComponents": true
+  }
+}

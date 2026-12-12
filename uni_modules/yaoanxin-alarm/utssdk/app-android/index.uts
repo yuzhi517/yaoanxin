@@ -1,0 +1,119 @@
+import AlarmManager from 'android.app.AlarmManager'
+import Notification from 'android.app.Notification'
+import NotificationChannel from 'android.app.NotificationChannel'
+import NotificationManager from 'android.app.NotificationManager'
+import PendingIntent from 'android.app.PendingIntent'
+import Context from 'android.content.Context'
+import Intent from 'android.content.Intent'
+import BroadcastReceiver from 'android.content.BroadcastReceiver'
+import JSONObject from 'org.json.JSONObject'
+import Uri from 'android.net.Uri'
+import Build from 'android.os.Build'
+import Settings from 'android.provider.Settings'
+import { AlarmEntry, AlarmState, ReadPermissions, ScheduleAlarm, CancelAlarm, OpenSettings } from '../interface.uts'
+
+function context(): Context { return UTSAndroid.getAppContext()! }
+function clock(): AlarmManager { return context().getSystemService(Context.ALARM_SERVICE) as AlarmManager }
+function notifications(): NotificationManager { return context().getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
+function state(): AlarmState {
+  return { notifications: Build.VERSION.SDK_INT < 24 || notifications().areNotificationsEnabled(),
+    exact: Build.VERSION.SDK_INT < 31 || clock().canScheduleExactAlarms() }
+}
+function intentFor(ctx: Context, id: string): Intent {
+  const intent = new Intent()
+  intent.setClassName(ctx, 'uts.sdk.modules.yaoanxinAlarm.IntakeAlarmReceiver')
+  intent.setData(Uri.parse('yaoanxin://intake/' + Uri.encode(id)))
+  return intent
+}
+class IntakeAlarmReceiver extends BroadcastReceiver {
+  constructor() { super() }
+  override onReceive(ctx: Context, intent: Intent): void {
+    const id = intent.getData()?.getLastPathSegment()
+    if (id != null) ctx.getSharedPreferences('intake-alarms', Context.MODE_PRIVATE).edit().remove(id).apply()
+    const manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    const strong = intent.getBooleanExtra('strong', true)
+    const channelId = strong ? 'intake-strong' : 'intake-normal'
+    let builder: Notification.Builder
+    if (Build.VERSION.SDK_INT >= 26) {
+      const channel = new NotificationChannel(channelId, strong ? '用药强提醒' : '用药提醒', strong ? NotificationManager.IMPORTANCE_HIGH : NotificationManager.IMPORTANCE_DEFAULT)
+      channel.enableVibration(strong)
+      manager.createNotificationChannel(channel)
+      builder = new Notification.Builder(ctx, channelId)
+    } else {
+      builder = new Notification.Builder(ctx)
+      builder.setDefaults(Notification.DEFAULT_ALL)
+      builder.setPriority(strong ? Notification.PRIORITY_HIGH : Notification.PRIORITY_DEFAULT)
+    }
+    builder.setSmallIcon(ctx.getApplicationInfo().icon)
+    builder.setContentTitle(intent.getStringExtra('title') ?? '用药提醒')
+    builder.setContentText(intent.getStringExtra('body') ?? '请核对今日计划')
+    builder.setAutoCancel(true)
+    const launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName())
+    if (launch != null) builder.setContentIntent(PendingIntent.getActivity(ctx, 0, launch, PendingIntent.FLAG_IMMUTABLE))
+    manager.notify(intent.getDataString(), 1, builder.build())
+  }
+}
+export const checkPermissions: ReadPermissions = (done) => { done(state()) }
+export const requestPermissions: ReadPermissions = (done) => {
+  const activity = UTSAndroid.getUniActivity()
+  if (activity != null && Build.VERSION.SDK_INT >= 33 && !state().notifications) {
+    UTSAndroid.requestSystemPermission(activity, ['android.permission.POST_NOTIFICATIONS'], (_all: boolean, _granted: string[]) => {
+      done(state())
+    }, (_never: boolean, _denied: string[]) => { done(state()) })
+  } else { done(state()) }
+}
+export const openSettings: OpenSettings = () => {
+  const ctx = context()
+  const action = Build.VERSION.SDK_INT >= 31 && !clock().canScheduleExactAlarms() ? Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM : Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+  const intent = new Intent(action, Uri.parse('package:' + ctx.getPackageName()))
+  intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+  ctx.startActivity(intent)
+}
+function register(ctx: Context, entry: AlarmEntry): void {
+  const manager = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+  const intent = intentFor(ctx, entry.id)
+  intent.putExtra('title', entry.title)
+  intent.putExtra('body', entry.body)
+  intent.putExtra('strong', entry.strong)
+  const pending = PendingIntent.getBroadcast(ctx, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)
+  if (Build.VERSION.SDK_INT >= 23) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, entry.timestamp.toLong(), pending)
+  else manager.setExact(AlarmManager.RTC_WAKEUP, entry.timestamp.toLong(), pending)
+}
+class AlarmBootReceiver extends BroadcastReceiver {
+  constructor() { super() }
+  override onReceive(ctx: Context, intent: Intent): void {
+    if (intent.getAction() != Intent.ACTION_BOOT_COMPLETED) return
+    const saved = ctx.getSharedPreferences('intake-alarms', Context.MODE_PRIVATE)
+    for (const id of saved.getAll().keys) {
+      const raw = saved.getString(id, null)
+      if (raw == null) continue
+      try {
+        const row = new JSONObject(raw)
+        const timestamp = row.getDouble('timestamp')
+        if (timestamp <= Date.now()) saved.edit().remove(id).apply()
+        else register(ctx, { id, timestamp, title: row.getString('title'), body: row.getString('body'), strong: row.getBoolean('strong') })
+      } catch (e) { /* 权限可能在重启前已变更，下次打开 App 时重新同步。 */ }
+    }
+  }
+}
+export const scheduleAlarm: ScheduleAlarm = (entry: AlarmEntry, done) => {
+  try {
+    const allowed = state()
+    if (!allowed.notifications || !allowed.exact) { done(false); return }
+    const ctx = context()
+    register(ctx, entry)
+    const row = new JSONObject()
+    row.put('timestamp', entry.timestamp.toLong())
+    row.put('title', entry.title)
+    row.put('body', entry.body)
+    row.put('strong', entry.strong)
+    ctx.getSharedPreferences('intake-alarms', Context.MODE_PRIVATE).edit().putString(entry.id, row.toString()).apply()
+    done(true)
+  } catch (e) { done(false) }
+}
+export const cancelAlarm: CancelAlarm = (id) => {
+  const ctx = context()
+  ctx.getSharedPreferences('intake-alarms', Context.MODE_PRIVATE).edit().remove(id).apply()
+  const pending = PendingIntent.getBroadcast(ctx, 0, intentFor(ctx, id), PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE)
+  if (pending != null) { clock().cancel(pending); pending.cancel() }
+}

@@ -1,0 +1,64 @@
+{
+  "bsonType": "object",
+  "required": [
+    "family_id",
+    "member_id",
+    "scene",
+    "result_json"
+  ],
+  "permission": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  },
+  "properties": {
+    "_id": {
+      "bsonType": "string",
+      "description": "记录主键"
+    },
+    "family_id": {
+      "bsonType": "string",
+      "foreignKey": "med_families._id"
+    },
+    "member_id": {
+      "bsonType": "string",
+      "foreignKey": "med_members._id"
+    },
+    "scene": {
+      "bsonType": "string",
+      "enum": [
+        "food_check",
+        "ddi_check",
+        "prescription_ocr",
+        "medical_report"
+      ]
+    },
+    "input_text": {
+      "bsonType": "string"
+    },
+    "input_image": {
+      "bsonType": "string"
+    },
+    "context_snapshot": {
+      "bsonType": "object"
+    },
+    "risk_level": {
+      "bsonType": "string",
+      "enum": [
+        "safe",
+        "caution",
+        "danger"
+      ]
+    },
+    "result_json": {
+      "bsonType": "object"
+    },
+    "create_date": {
+      "bsonType": "timestamp",
+      "defaultValue": {
+        "$env": "now"
+      }
+    }
+  }
+}

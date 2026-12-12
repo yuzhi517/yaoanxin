@@ -1,0 +1,94 @@
+{
+  "pages": [
+    {
+      "path": "pages/home/index",
+      "style": {
+        "navigationBarTitleText": "药安心",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/medbox/index",
+      "style": {
+        "navigationBarTitleText": "家庭药箱",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/health/index",
+      "style": {
+        "navigationBarTitleText": "健康档案",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/profile/index",
+      "style": {
+        "navigationBarTitleText": "我的家庭",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/medbox/add-confirm",
+      "style": {
+        "navigationBarTitleText": "核对入库"
+      }
+    },
+    {
+      "path": "pages/medbox/detail",
+      "style": {
+        "navigationBarTitleText": "药品详情"
+      }
+    }
+  ],
+  "subPackages": [
+    { "root": "pages-ai", "pages": [
+      { "path": "food-check/result", "style": { "navigationBarTitleText": "食物忌口" } },
+      { "path": "ddi-check/report", "style": { "navigationBarTitleText": "多药安全体检" } },
+      { "path": "scanner/index", "style": { "navigationBarTitleText": "扫码与拍照" } },
+      { "path": "prescription/confirm", "style": { "navigationBarTitleText": "核对医嘱" } }
+    ] },
+    { "root": "pages-health", "pages": [
+      { "path": "family/members", "style": { "navigationBarTitleText": "家庭与漏服监护" } },
+      { "path": "record/list", "style": { "navigationBarTitleText": "病历归档库" } },
+      { "path": "record/edit", "style": { "navigationBarTitleText": "核对病历" } },
+      { "path": "vitals/index", "style": { "navigationBarTitleText": "体征趋势" } },
+      { "path": "report/summary", "style": { "navigationBarTitleText": "就医用药汇总报告" } },
+      { "path": "plan/edit", "style": { "navigationBarTitleText": "服药计划" } },
+      { "path": "plan/calendar", "style": { "navigationBarTitleText": "服药日历" } },
+      { "path": "family/alarm-guide", "style": { "navigationBarTitleText": "提醒权限体检" } }
+    ] }
+  ],
+  "globalStyle": {
+    "rpxCalcMaxDeviceWidth": 480,
+    "rpxCalcBaseDeviceWidth": 400,
+    "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#F4F7F3",
+    "backgroundColor": "#F4F7F3",
+    "navigationBarTitleText": "药安心"
+  },
+  "tabBar": {
+    "height": "0px",
+    "color": "#66798B",
+    "selectedColor": "#007E6D",
+    "backgroundColor": "#FFFFFF",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/medbox/index",
+        "text": "药箱"
+      },
+      {
+        "pagePath": "pages/health/index",
+        "text": "健康"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "我的"
+      }
+    ]
+  }
+}

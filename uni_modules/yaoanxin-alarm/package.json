@@ -1,0 +1,20 @@
+{
+  "id": "yaoanxin-alarm",
+  "displayName": "药安心本地服药提醒",
+  "version": "1.0.0",
+  "description": "按计划注册与取消系统本地提醒",
+  "keywords": [
+    "UTS",
+    "闹钟"
+  ],
+  "engines": {
+    "HBuilderX": "^4.0.0"
+  },
+  "dcloudext": {
+    "type": "uts"
+  },
+  "uni_modules": {
+    "dependencies": [],
+    "encrypt": []
+  }
+}

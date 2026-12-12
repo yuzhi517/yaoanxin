@@ -1,0 +1,68 @@
+{
+  "bsonType": "object",
+  "required": [
+    "family_id",
+    "plan_id",
+    "member_id",
+    "scheduled_date",
+    "scheduled_time",
+    "scheduled_ts",
+    "status"
+  ],
+  "permission": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  },
+  "properties": {
+    "_id": {
+      "bsonType": "string",
+      "description": "记录主键"
+    },
+    "family_id": {
+      "bsonType": "string",
+      "foreignKey": "med_families._id"
+    },
+    "plan_id": {
+      "bsonType": "string",
+      "foreignKey": "med_plans._id"
+    },
+    "member_id": {
+      "bsonType": "string",
+      "foreignKey": "med_members._id"
+    },
+    "drug_name": {
+      "bsonType": "string"
+    },
+    "scheduled_date": {
+      "bsonType": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "scheduled_time": {
+      "bsonType": "string"
+    },
+    "scheduled_ts": {
+      "bsonType": "timestamp"
+    },
+    "actual_taken_ts": {
+      "bsonType": "timestamp"
+    },
+    "status": {
+      "bsonType": "string",
+      "enum": [
+        "pending",
+        "taken",
+        "skipped",
+        "missed"
+      ]
+    },
+    "guardian_notified": {
+      "bsonType": "bool",
+      "defaultValue": false
+    },
+    "remark": {
+      "bsonType": "string"
+    }
+  }
+}

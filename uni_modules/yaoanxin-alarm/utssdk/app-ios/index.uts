@@ -1,0 +1,40 @@
+import { UNUserNotificationCenter, UNMutableNotificationContent, UNCalendarNotificationTrigger, UNNotificationRequest, UNNotificationSound, UNAuthorizationOptions, UNAuthorizationStatus, UNNotificationInterruptionLevel } from 'UserNotifications'
+import { Calendar, Date as NativeDate, TimeZone, URL } from 'Foundation'
+import { UIApplication } from 'UIKit'
+import { AlarmEntry, ReadPermissions, ScheduleAlarm, CancelAlarm, OpenSettings } from '../interface.uts'
+
+const center = UNUserNotificationCenter.current()
+export const checkPermissions: ReadPermissions = (done) => {
+  center.getNotificationSettings(completionHandler = (settings) => {
+    const status = settings.authorizationStatus
+    let allowed = status == UNAuthorizationStatus.authorized
+    if (UTSiOS.available("iOS 12.0, *")) allowed = allowed || status == UNAuthorizationStatus.provisional
+    done({ notifications: allowed, exact: true })
+  })
+}
+export const requestPermissions: ReadPermissions = (done) => {
+  center.requestAuthorization(options = [UNAuthorizationOptions.alert, UNAuthorizationOptions.sound], completionHandler = (_granted, _error) => {
+    checkPermissions(done)
+  })
+}
+export const openSettings: OpenSettings = () => {
+  const url = new URL(string = UIApplication.openSettingsURLString)
+  if (url != null) UIApplication.shared.open(url!)
+}
+export const scheduleAlarm: ScheduleAlarm = (entry: AlarmEntry, done) => {
+  const instant = new NativeDate(timeIntervalSince1970 = Double(entry.timestamp / 1000))
+  let calendar = new Calendar(identifier = Calendar.Identifier.gregorian)
+  calendar.timeZone = new TimeZone(secondsFromGMT = 0)!
+  const parts = calendar.dateComponents([Calendar.Component.timeZone, Calendar.Component.year, Calendar.Component.month, Calendar.Component.day, Calendar.Component.hour, Calendar.Component.minute, Calendar.Component.second], from = instant)
+  const content = new UNMutableNotificationContent()
+  content.title = entry.title
+  content.body = entry.body
+  content.sound = UNNotificationSound.default
+  if (UTSiOS.available("iOS 15.0, *")) {
+    content.interruptionLevel = entry.strong ? UNNotificationInterruptionLevel.timeSensitive : UNNotificationInterruptionLevel.active
+  }
+  const trigger = new UNCalendarNotificationTrigger(dateMatching = parts, repeats = false)
+  const request = new UNNotificationRequest(identifier = entry.id, content = content, trigger = trigger)
+  center.add(request, withCompletionHandler = (error) => { done(error == null) })
+}
+export const cancelAlarm: CancelAlarm = (id) => { center.removePendingNotificationRequests(withIdentifiers = [id]) }

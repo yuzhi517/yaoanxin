@@ -1,0 +1,12 @@
+{
+  "name": "yaoanxin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node tools/verify_project.mjs"
+  },
+  "dependencies": {
+    "pinia": "2.1.7"
+  }
+}

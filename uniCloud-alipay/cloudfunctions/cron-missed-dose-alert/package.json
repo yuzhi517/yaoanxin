@@ -1,0 +1,21 @@
+{
+  "name": "cron-missed-dose-alert",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "app-config": "file:../common/app-config"
+  },
+  "extensions": {
+    "uni-cloud-push": {}
+  },
+  "cloudfunction-config": {
+    "timeout": 120,
+    "triggers": [
+      {
+        "name": "cron-missed-dose-alert",
+        "type": "timer",
+        "config": "0 */10 * * * * *"
+      }
+    ]
+  }
+}

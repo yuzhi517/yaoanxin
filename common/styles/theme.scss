@@ -1,0 +1,26 @@
+$brand: #08775f;
+$brand-deep: #075749;
+$ink: #143b36;
+$canvas: #f4f7f3;
+$surface: #fff;
+$warn: #e18a24;
+$danger: #cf4034;
+$blue: #306fa0;
+$radius: 34rpx;
+$shadow: 0 6rpx 22rpx rgba(23, 68, 50, .05), 0 1px 2px rgba(23, 68, 50, .035);
+@mixin theme-tokens {
+  --brand: #{$brand}; --brand-deep: #{$brand-deep}; --ink: #{$ink}; --bg: #{$canvas}; --surface: #{$surface};
+  --accent: #076653; --muted: #516761; --line: #dce7df; --input: #f6f9f6;
+  --safe: #{$brand}; --safe-bg: #e0f4ea; --safe-ink: #07604d;
+  --warn: #{$warn}; --warn-bg: #fff1d8; --warn-ink: #88450e;
+  --danger: #{$danger}; --danger-bg: #ffebe5; --danger-ink: #af3129;
+  --blue: #{$blue}; --blue-bg: #e8f2fc; --blue-ink: #215b8d;
+  --sun: #ffda79; --radius: #{$radius}; --shadow: #{$shadow}; --gap: 24rpx;
+  --body: max(16px, 31rpx); --title: max(19px, 38rpx); --small: max(14px, 28rpx);
+  --tiny: max(13px, 25rpx); --tap: max(46px, 96rpx);
+}
+@mixin elder-tokens {
+  --body: max(20px, 40rpx); --title: max(24px, 48rpx); --small: max(18px, 36rpx);
+  --tiny: max(16px, 32rpx); --tap: max(56px, 116rpx);
+  --accent: #005341; --muted: #344e47; --ink: #092e27; --line: #c7dbcf;
+}

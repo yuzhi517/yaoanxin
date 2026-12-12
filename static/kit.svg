@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="226" viewBox="0 0 240 226" fill="none">
+<defs><linearGradient id="a" x2=".78" y2="1"><stop stop-color="#F5FCF9"/><stop offset="1" stop-color="#9DDBCE"/></linearGradient><linearGradient id="b" x2=".9" y2=".9"><stop stop-color="#62D8B8"/><stop offset="1" stop-color="#169C87"/></linearGradient></defs>
+<ellipse cx="132" cy="190" rx="85" ry="14" fill="#0B6B61" opacity=".14"/>
+<g transform="rotate(-10 120 118)"><path d="M86 64V46q0-8 9-9l37-3q10-1 10 8v18" stroke="#247C72" stroke-width="13"/><path d="M83 65V46q0-9 10-10l37-3q9-1 9 8v17" stroke="#AAE3D6" stroke-width="8"/>
+<path d="m45 74 116-13 24 15v98q0 8-9 10L64 196l-20-16z" fill="#489F90"/><path d="m45 74 117-13 22 12-119 16z" fill="#D5F3E9"/><path d="m61 83 111-13q10-1 10 9v94q0 9-10 11L64 196q-10 1-10-10V94q0-10 7-11" fill="url(#a)"/><path d="m58 98 121-14" stroke="#F3FFFC" stroke-width="2"/><path d="m69 107 7-1v15l-7 1z" fill="#4DAF99"/><path d="m151 98 7-1v15l-7 1z" fill="#4DAF99"/><path d="m110 115 18-2v15l14-2v17l-14 2v15l-18 2v-15l-15 2v-17l15-2z" fill="url(#b)"/></g>
+<g transform="rotate(27 189 157)"><rect x="172" y="127" width="25" height="57" rx="12.5" fill="#F5FAE9"/><path d="M172 155v-16a12.5 12.5 0 0 1 25 0v16z" fill="#F3C071"/><path d="M177 140q0-6 5-8" stroke="#FFE6B8" stroke-width="3" stroke-linecap="round"/></g>
+<path d="M207 67v13m-6.5-6.5h13M40 134v9m-4.5-4.5h9" stroke="#A9DFD1" stroke-width="3" stroke-linecap="round"/></svg>

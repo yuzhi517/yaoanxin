@@ -1,0 +1,6 @@
+export type AlarmEntry = { id: string, title: string, body: string, timestamp: number, strong: boolean }
+export type AlarmState = { notifications: boolean, exact: boolean }
+export type ReadPermissions = (done: (state: AlarmState) => void) => void
+export type ScheduleAlarm = (entry: AlarmEntry, done: (success: boolean) => void) => void
+export type CancelAlarm = (id: string) => void
+export type OpenSettings = () => void

@@ -1,0 +1,43 @@
+{
+  "bsonType": "object",
+  "properties": {
+    "current_family_id": {
+      "bsonType": "string",
+      "foreignKey": "med_families._id",
+      "permission": {
+        "read": "doc._id == auth.uid",
+        "write": false
+      }
+    },
+    "default_member_id": {
+      "bsonType": "string",
+      "foreignKey": "med_members._id",
+      "permission": {
+        "read": "doc._id == auth.uid",
+        "write": false
+      }
+    },
+    "elder_mode": {
+      "bsonType": "bool",
+      "defaultValue": false,
+      "permission": {
+        "read": "doc._id == auth.uid",
+        "write": false
+      }
+    },
+    "push_client_id": {
+      "bsonType": "string",
+      "permission": {
+        "read": "doc._id == auth.uid",
+        "write": false
+      }
+    },
+    "notify_preferences": {
+      "bsonType": "object",
+      "permission": {
+        "read": "doc._id == auth.uid",
+        "write": false
+      }
+    }
+  }
+}

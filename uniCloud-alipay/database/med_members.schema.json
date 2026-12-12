@@ -1,0 +1,88 @@
+{
+  "bsonType": "object",
+  "required": [
+    "family_id",
+    "nickname",
+    "relation"
+  ],
+  "permission": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  },
+  "properties": {
+    "_id": {
+      "bsonType": "string",
+      "description": "记录主键"
+    },
+    "family_id": {
+      "bsonType": "string",
+      "foreignKey": "med_families._id"
+    },
+    "linked_uid": {
+      "bsonType": "string",
+      "foreignKey": "uni-id-users._id"
+    },
+    "guardian_uids": {
+      "bsonType": "array",
+      "items": {
+        "bsonType": "string",
+        "foreignKey": "uni-id-users._id"
+      }
+    },
+    "nickname": {
+      "bsonType": "string"
+    },
+    "avatar": {
+      "bsonType": "string"
+    },
+    "relation": {
+      "bsonType": "string",
+      "enum": [
+        "本人",
+        "父亲",
+        "母亲",
+        "子女",
+        "配偶",
+        "其他"
+      ]
+    },
+    "gender": {
+      "bsonType": "string"
+    },
+    "birth_date": {
+      "bsonType": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "height_cm": {
+      "bsonType": "double",
+      "minimum": 0
+    },
+    "weight_kg": {
+      "bsonType": "double",
+      "minimum": 0
+    },
+    "blood_type": {
+      "bsonType": "string"
+    },
+    "chronic_diseases": {
+      "bsonType": "array",
+      "items": {
+        "bsonType": "string"
+      }
+    },
+    "allergies": {
+      "bsonType": "array",
+      "items": {
+        "bsonType": "string"
+      }
+    },
+    "special_status": {
+      "bsonType": "array",
+      "items": {
+        "bsonType": "string"
+      }
+    }
+  }
+}

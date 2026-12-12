@@ -1,0 +1,100 @@
+{
+  "bsonType": "object",
+  "required": [
+    "family_id",
+    "drug_name",
+    "generic_name",
+    "category",
+    "expiry_date",
+    "remaining_qty",
+    "unit",
+    "low_stock_threshold",
+    "status"
+  ],
+  "permission": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  },
+  "properties": {
+    "_id": {
+      "bsonType": "string",
+      "description": "记录主键"
+    },
+    "family_id": {
+      "bsonType": "string",
+      "foreignKey": "med_families._id"
+    },
+    "owner_member_id": {
+      "bsonType": "string",
+      "foreignKey": "med_members._id"
+    },
+    "catalog_id": {
+      "bsonType": "string",
+      "foreignKey": "med_drug_catalog._id"
+    },
+    "drug_name": {
+      "bsonType": "string"
+    },
+    "generic_name": {
+      "bsonType": "string"
+    },
+    "active_ingredients": {
+      "bsonType": "array",
+      "items": {
+        "bsonType": "string"
+      }
+    },
+    "cover_image": {
+      "bsonType": "string"
+    },
+    "category": {
+      "bsonType": "string",
+      "enum": [
+        "常用药",
+        "处方药",
+        "慢病药",
+        "儿童药",
+        "保健品",
+        "外用药"
+      ]
+    },
+    "storage_location": {
+      "bsonType": "string"
+    },
+    "expiry_date": {
+      "bsonType": "timestamp"
+    },
+    "opened_expiry_days": {
+      "bsonType": "int",
+      "minimum": 0
+    },
+    "remaining_qty": {
+      "bsonType": "double",
+      "minimum": 0
+    },
+    "unit": {
+      "bsonType": "string"
+    },
+    "low_stock_threshold": {
+      "bsonType": "double",
+      "minimum": 0
+    },
+    "status": {
+      "bsonType": "string",
+      "enum": [
+        "normal",
+        "expiring_soon",
+        "expired",
+        "depleted"
+      ]
+    },
+    "create_date": {
+      "bsonType": "timestamp",
+      "defaultValue": {
+        "$env": "now"
+      }
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "bsonType": "object",
+  "required": [
+    "family_id",
+    "member_id",
+    "vital_type",
+    "values",
+    "measured_at"
+  ],
+  "permission": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  },
+  "properties": {
+    "_id": {
+      "bsonType": "string",
+      "description": "记录主键"
+    },
+    "family_id": {
+      "bsonType": "string",
+      "foreignKey": "med_families._id"
+    },
+    "member_id": {
+      "bsonType": "string",
+      "foreignKey": "med_members._id"
+    },
+    "vital_type": {
+      "bsonType": "string",
+      "enum": [
+        "blood_pressure",
+        "blood_glucose",
+        "temperature",
+        "heart_rate",
+        "weight"
+      ]
+    },
+    "values": {
+      "bsonType": "object"
+    },
+    "level": {
+      "bsonType": "string",
+      "enum": [
+        "normal",
+        "elevated",
+        "high",
+        "low"
+      ]
+    },
+    "measured_at": {
+      "bsonType": "timestamp"
+    },
+    "remark": {
+      "bsonType": "string"
+    }
+  }
+}

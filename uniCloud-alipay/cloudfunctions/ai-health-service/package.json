@@ -1,0 +1,15 @@
+{
+  "name": "ai-health-service",
+  "version": "1.0.0",
+  "main": "index.obj.js",
+  "cloudfunction-config": {
+    "timeout": 60
+  },
+  "dependencies": {
+    "app-config": "file:../common/app-config",
+    "uni-id-common": "file:../../../uni_modules/uni-id-common/uniCloud/cloudfunctions/common/uni-id-common",
+    "ai-gateway": "file:../common/ai-gateway",
+    "health-context": "file:../common/health-context",
+    "ddi-rules": "file:../common/ddi-rules"
+  }
+}
