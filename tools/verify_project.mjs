@@ -1093,6 +1093,7 @@ try {
   const calls = [], urls = [], notices = [], user = { elder: true }, box = { nextFilter: '', refresh: async () => {} }
   const family = { uid: 'a', familyId: 'A', memberId: '', members: [{ _id: 'M' }], apply(data) { assert.equal(data.default_member_id,'M') }, select(id) { this.memberId = id }, async init() {} }
   const env = { useFamily: () => family, useUser: () => user, useMedbox: () => box,
+    startDueWatcher() {},
     onLaunch(fn) { launch = fn }, onShow() {}, watch() {}, notify: n => notices.push(n), runtimeMode: async () => 'cloud', needsLogin: async () => false,
     familyCall: async (...args) => {
       calls.push(args)
