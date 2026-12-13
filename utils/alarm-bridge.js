@@ -54,6 +54,68 @@ async function permissions(request) {
 export const checkAlarmPermissions = () => permissions(false)
 export const requestAlarmPermissions = () => permissions(true)
 
+// 系统时钟和 App 自己排程的通知分开管理。SET_ALARM 是安装时声明的普通权限。
+export function phoneClockAccess() {
+  // #ifdef APP-PLUS
+  if (typeof plus !== 'undefined' && plus.os?.name === 'Android' && plus.android) {
+    try {
+      const android = plus.android
+      const activity = android.runtimeMainActivity()
+      const pm = android.invoke(activity, 'getPackageManager')
+      const pkg = android.invoke(activity, 'getPackageName')
+      const grant = android.invoke(pm, 'checkPermission', 'com.android.alarm.permission.SET_ALARM', pkg)
+      if (grant === 0) return 'granted'
+      if (grant === -1) return 'missing'
+    } catch { /* 当前运行环境无法读取 Android 权限。 */ }
+    return 'unknown'
+  }
+  // #endif
+  return 'unsupported'
+}
+
+// 不指定重复日，只创建下一次本地时间的闹钟。Android 没有返回保存结果。
+export function openPhoneClock(time) {
+  // #ifdef APP-PLUS
+  const setting = time !== undefined
+  const access = phoneClockAccess()
+  if (access === 'unsupported') throw Error('请在安卓手机上打开系统时钟')
+  if (setting && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw Error('请选择有效的闹钟时间')
+  if (setting && access !== 'granted') throw Error('当前安装包无法代设闹钟，请在手机时钟里添加')
+  try {
+    const android = plus.android
+    const activity = android.runtimeMainActivity()
+    let intent = android.newObject('android.content.Intent', setting
+      ? 'android.intent.action.SET_ALARM' : 'android.intent.action.SHOW_ALARMS')
+    if (!setting && access !== 'granted') {
+      // 部分手机的 SHOW_ALARMS 也要求 SET_ALARM。只打开时钟的普通桌面入口。
+      const pm = android.invoke(activity, 'getPackageManager')
+      const clock = android.invoke(intent, 'resolveActivity', pm)
+      const pkg = clock && android.invoke(clock, 'getPackageName')
+      intent = pkg && android.invoke(pm, 'getLaunchIntentForPackage', pkg)
+      if (!intent) throw Error('无法找到时钟应用')
+    }
+    if (setting) {
+      const [hour, minute] = time.split(':').map(Number)
+      // Redmi 时钟可能复用旧的编辑页。让本次请求在新任务中处理，保留原来的草稿。
+      const newTask = 0x10000000, multipleTask = 0x08000000
+      android.invoke(intent, 'setFlags', newTask | multipleTask)
+      // 用 Bundle 明确传 int，避免 JS 数字被解析为 double。
+      const extras = android.newObject('android.os.Bundle')
+      android.invoke(extras, 'putInt', 'android.intent.extra.alarm.HOUR', hour)
+      android.invoke(extras, 'putInt', 'android.intent.extra.alarm.MINUTES', minute)
+      android.invoke(extras, 'putString', 'android.intent.extra.alarm.MESSAGE', '药安心提醒')
+      android.invoke(extras, 'putBoolean', 'android.intent.extra.alarm.SKIP_UI', true)
+      android.invoke(intent, 'putExtras', extras)
+    }
+    android.invoke(activity, 'startActivity', intent)
+    return setting ? '已请求设置 ' + time + ' 的闹钟，请在手机时钟里确认是否已保存。' : '请在手机时钟里查看或管理闹钟。'
+  } catch { throw Error('未能打开系统闹钟，请从手机桌面打开「时钟」手动设置') }
+  // #endif
+  // #ifndef APP-PLUS
+  throw Error('请在安卓 App 里使用手机闹钟')
+  // #endif
+}
+
 export function upcomingAlarms(plans, logs = [], now = Date.now()) {
   const done = new Set(logs.filter(l => l.status !== 'pending').map(l => [l.plan_id,l.scheduled_date,l.scheduled_time].join('/')))
   const result = []
@@ -142,6 +204,35 @@ async function sync(plans, logs, memberId, scope, previousPlans) {
 export function syncPlansToLocalAlarms(plans, logs = [], memberId = plans[0]?.member_id, scope = '', previousPlans = []) {
   queue = queue.then(() => sync(plans, logs, memberId, scope, previousPlans)).catch(e => ({ mode: 'error', message: reason(e) }))
   return queue
+}
+
+// 打卡接口已确认后即可撤掉本机这一条，无需等待下一轮网络刷新。
+// 这里只处理药安心自己登记的提醒，不操作其他应用的闹钟或日历。
+export function cancelRecordedAlarm(log) {
+  // #ifdef APP-PLUS
+  if (typeof plus === 'undefined' || !['taken', 'skipped'].includes(log?.status) ||
+      !log.plan_id || !log.scheduled_date || !log.scheduled_time) return
+  const id = [log.plan_id, log.scheduled_date, log.scheduled_time].join('/')
+  function clearLocal() {
+    if (fallbackTimers.has(id)) clearTimeout(fallbackTimers.get(id))
+    fallbackTimers.delete(id)
+  }
+  clearLocal()
+  queue = queue.then(() => {
+    clearLocal()
+    const ids = uni.getStorageSync(ledger) || []
+    if (ids.includes(id)) {
+      native.cancelAlarm(id)
+      uni.setStorageSync(ledger, ids.filter(key => key !== id))
+    }
+    const saved = uni.getStorageSync(memberLedger)
+    if (saved?.members) {
+      const members = saved.members.map(([mid, rows]) => [mid, rows.filter(row => row.id !== id)])
+      uni.setStorageSync(memberLedger, { ...saved, members })
+    }
+  }).catch(e => ({ mode: 'error', message: reason(e) }))
+  return queue
+  // #endif
 }
 export async function addCalendarAlarm(entry) {
   // #ifdef MP-WEIXIN

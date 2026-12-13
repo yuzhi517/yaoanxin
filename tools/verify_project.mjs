@@ -610,6 +610,8 @@ try {
     return import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'))
   }
   const h5 = await bridge('H5')
+  assert.equal(h5.phoneClockAccess(), 'unsupported')
+  assert.throws(() => h5.openPhoneClock('08:30'), /安卓/)
   assert.equal((await h5.syncPlansToLocalAlarms([])).mode, 'preview')
   assert.equal((await h5.sendTestAlarm()).mode, 'preview')
   const { dateText, DAY } = await import('../utils/format.js')
@@ -624,6 +626,44 @@ try {
     cancelAlarm: id => { canceled.push(id); scheduled.delete(id) }
   }
   const app = await bridge('APP-PLUS')
+  assert(read('manifest.json').includes('com.android.alarm.permission.SET_ALARM'))
+  const launches = []
+  let phonePermission = -1
+  globalThis.plus = { os: { name: 'Android' }, android: {
+    runtimeMainActivity: () => ({}),
+    newObject: (type, action) => type === 'android.content.Intent' ? { action } : {},
+    invoke(target, method, ...args) {
+      if (method === 'getPackageManager') return {}
+      if (method === 'getPackageName') return target.pkg || 'local.test'
+      if (method === 'resolveActivity') return { pkg:'local.clock' }
+      if (method === 'getLaunchIntentForPackage') return { action:'launcher', pkg:args[0] }
+      if (method === 'checkPermission') {
+        assert.deepEqual(args, ['com.android.alarm.permission.SET_ALARM','local.test'])
+        return phonePermission
+      }
+      if (method === 'putInt' || method === 'putString' || method === 'putBoolean') target[args[0]] = args[1]
+      else if (method === 'setFlags') target.flags = args[0]
+      else if (method === 'putExtras') target.extras = args[0]
+      else if (method === 'startActivity') launches.push(args[0])
+      else throw Error(method)
+    }
+  } }
+  assert.equal(app.phoneClockAccess(), 'missing')
+  assert.throws(() => app.openPhoneClock('08:30'), /安装包/)
+  assert.equal(launches.length, 0)
+  app.openPhoneClock()
+  assert.deepEqual(launches.pop(), { action:'launcher', pkg:'local.clock' })
+  phonePermission = 0
+  assert.equal(app.phoneClockAccess(), 'granted')
+  app.openPhoneClock()
+  assert.equal(launches.pop().action, 'android.intent.action.SHOW_ALARMS')
+  for (const time of ['24:00','08:60','-1:12','00:0','']) assert.throws(() => app.openPhoneClock(time))
+  assert.equal(launches.length, 0)
+  app.openPhoneClock('00:05')
+  assert.deepEqual(launches, [{ action:'android.intent.action.SET_ALARM', flags:0x18000000, extras:{
+    'android.intent.extra.alarm.HOUR':0, 'android.intent.extra.alarm.MINUTES':5,
+    'android.intent.extra.alarm.MESSAGE':'药安心提醒', 'android.intent.extra.alarm.SKIP_UI':true
+  } }])
   assert.equal((await app.syncPlansToLocalAlarms([p])).scheduled, 2)
   assert.equal(scheduled.size, 2)
   const firstMember = [...scheduled.keys()]
@@ -633,8 +673,19 @@ try {
   assert(firstMember.every(id => scheduled.has(id) && !canceled.includes(id)))
   await app.syncPlansToLocalAlarms([], [], 'member-b')
   assert.deepEqual([...scheduled.keys()],firstMember)
-  await app.syncPlansToLocalAlarms([p], [{ plan_id: 'p', scheduled_date: date, scheduled_time: '08:00', status: 'skipped' }])
+  const entry = { plan_id:'p', scheduled_date: date, scheduled_time:'08:00', status:'taken' }
+  await app.cancelRecordedAlarm({ ...entry, status:'pending' })
+  assert.equal(scheduled.size, 2)
+  await app.cancelRecordedAlarm(entry)
+  assert.deepEqual([...scheduled.keys()], ['p/' + date + '/20:00'])
+  await app.syncPlansToLocalAlarms([p], [{ ...entry, status:'skipped' }])
   assert.equal(scheduled.size, 1)
+  await app.cancelRecordedAlarm({ ...entry, scheduled_time:'20:00', status:'skipped' })
+  assert.equal(scheduled.size, 0)
+  await app.syncPlansToLocalAlarms([p])
+  await app.syncPlansToLocalAlarms([{ ...p, start_date: dateText(Date.now() - 2 * DAY), end_date: dateText(Date.now() - DAY) }])
+  assert.equal(scheduled.size, 0)
+  await app.syncPlansToLocalAlarms([p])
   await app.syncPlansToLocalAlarms([{ ...p, status: 'paused' }])
   assert.equal(scheduled.size, 0)
   globalThis.testNative.checkPermissions = () => { throw Error('missing plugin') }
@@ -994,6 +1045,49 @@ try {
 } catch (e) { errors.push('本机家庭与大字偏好 — ' + e.message) }
 try {
   const { runInNewContext } = await import('node:vm')
+  const { dateText, dateValue } = await import('../utils/format.js')
+  const source = read('pages-health/plan/edit.vue')
+  const script = source.match(/<script setup>([\s\S]*?)<\/script>/)[1].replace(/^import[^\n]*$/gm, '')
+  const submitted = [], messages = []
+  let finished = 0
+  const page = runInNewContext(script + '\n;({ form, save, busy, progress, error, selectBox })', {
+    dateText, dateValue, onLoad() {}, useFamily: () => ({}), usePlan: () => ({}), useUser: () => ({}),
+    reactive: x => x, ref: value => ({value}), computed: fn => ({ get value() { return fn() } }),
+    requestId: () => 'test-plan', notify: msg => messages.push(msg),
+    reminderCall: async (method, data) => {
+      submitted.push([method,data])
+      if (submitted.length === 1) throw Error('测试请求被退回')
+    },
+    finishPlanChange: async () => { finished++ }
+  })
+  assert.match(source, /class="notice save-error"[^>]*>\{\{ error \}\}<\/view>\s*<button[^>]+@tap="save"/)
+  page.selectBox({ _id:'fixture', drug_name:'示例', unit:'片' })
+  await page.save()
+  assert.equal(page.error.value, '请填写单次剂量')
+  page.form.single_dose_qty = '1'
+  page.form.end_date = '2000-01-01'
+  await page.save()
+  assert.match(page.error.value, /结束日期/)
+  page.form.end_date = ''
+  assert.equal(submitted.length, 0)
+  await page.save()
+  assert.equal(messages.at(-1), '测试请求被退回')
+  assert.equal(page.error.value, messages.at(-1))
+  assert.equal(page.form.single_dose_qty, '1')
+  assert.equal(page.busy.value, false)
+  assert.equal(finished, 0)
+  const saving = page.save()
+  assert.match(page.progress.value, /正在保存/)
+  await Promise.all([saving, page.save()])
+  assert.equal(submitted.length, 2)
+  assert.equal(submitted[1][0], 'upsertPlan')
+  assert.equal(submitted[1][1].single_dose_qty, 1)
+  assert.equal(finished, 1)
+  assert.equal(page.error.value, '')
+  console.log('服药计划必填校验、失败反馈、重试和防重复提交：通过')
+} catch (e) { errors.push('保存服药计划 — ' + e.message) }
+try {
+  const { runInNewContext } = await import('node:vm')
   const script = file => read(file).match(/<script setup>([\s\S]*?)<\/script>/)[1].replace(/^import[^\n]*$/gm, '')
   let listener, launch, cidFails = false
   const calls = [], urls = [], notices = [], user = { elder: true }, box = { nextFilter: '', refresh: async () => {} }
@@ -1032,12 +1126,15 @@ try {
   const base = { status: 'pending', member_id: 'M', scheduled_time: '08:00', drug_name: '示例' }
   const now = Date.now(), logs = [10000, 3000, -500, 100].map((ms, i) => ({ ...base, _id: 'e'+i, scheduled_ts: now + ms }))
   logs[3].status = 'taken'
-  const marked = []
+  const marked = [], canceledLogs = [], stockPrompts = []
+  env.uni.showModal = options => stockPrompts.push(options)
+  env.uni.navigateTo = args => urls.push(args.url)
   const { dateText, DAY } = await import('../utils/format.js')
   const home = runInNewContext(script('pages/home/index.vue') + '\n;({ nearest, mark, receipt, summaryTitle, traySlots, scheduledSlots, updateClock, today })', { ...env, dateText,
     usePlan: () => ({ currentLogs: logs, refresh: async () => {} }), onHide() {}, onUnload() {},
     ref: value => ({ value }), computed: fn => ({ get value() { return fn() } }),
-    reminderCall: async (_method, id) => { marked.push(id); return { status: 'taken' } } })
+    cancelRecordedAlarm: log => canceledLogs.push(log._id),
+    reminderCall: async (_method, id) => { marked.push(id); return { _id:id, status: 'taken', remaining_qty:id === 'missed-ui' ? 0 : null } } })
   assert.equal(home.nearest.value._id, 'e2')
   await Promise.all([home.mark(logs[2], 'taken'), home.mark(logs[2], 'taken')])
   await home.mark(home.nearest.value, 'taken')
@@ -1047,11 +1144,16 @@ try {
   assert.deepEqual(marked, ['e2'], '切回标准版后也要防止连续误记下一条')
   assert.equal(home.traySlots.value[0].pending, 2)
   assert.deepEqual(Array.from(home.scheduledSlots.value, slot => slot.key), ['morning'])
-  const late = {...base,_id:'missed-ui',status:'missed',drug_name:'补记示例'}
+  const late = {...base,_id:'missed-ui',plan_id:'plan-b',status:'missed',drug_name:'补记示例'}
   await home.mark(late,'skipped')
   await home.mark(late,'taken')
   assert.equal(late.status,'taken')
   assert.deepEqual(marked,['e2','missed-ui'])
+  assert.deepEqual(canceledLogs, marked)
+  assert.equal(stockPrompts.length, 1)
+  assert.match(stockPrompts[0].content, /不会自动暂停/)
+  stockPrompts[0].success({confirm:true})
+  assert.equal(urls.at(-1), '/pages-health/plan/edit?id=plan-b')
   for (const row of logs) row.status = 'taken'
   assert.match(home.summaryTitle.value, /全部完成/)
   logs[0].status = 'skipped'

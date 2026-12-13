@@ -158,6 +158,7 @@ import { dateText, matches, isLow, openIntake, hideNativeTabs, notify } from '..
 import { useFamily } from '../../stores/family.js'
 import { usePlan, mealLabels } from '../../stores/plan.js'
 import { needsLogin, reminderCall } from '../../utils/cloud-client.js'
+import { cancelRecordedAlarm } from '../../utils/alarm-bridge.js'
 import IntakeTimelineCard from '../../components/intake-timeline-card/intake-timeline-card.vue'
 const user = useUser()
 const box = useMedbox()
@@ -237,6 +238,7 @@ async function mark(log, status) {
   marking.value = log._id
   try {
     const result = await reminderCall('markIntakeStatus', log._id, status, '')
+    cancelRecordedAlarm(result)
     if (family.memberId === log.member_id) {
       Object.assign(log, result)
       const now = Date.now()
@@ -245,7 +247,20 @@ async function mark(log, status) {
         lastRecordedAt = now
         receipt.value = (status === 'skipped' ? '已跳过 ' : '已记录 ') + log.scheduled_time + ' 的' + log.drug_name
       }
-      notify(status === 'skipped' ? '已记录跳过' : result.remaining_qty == null ? '已记录服药' : '已服药，库存剩余 ' + result.remaining_qty + ' ' + log.single_dose_unit)
+      if (status === 'taken' && result.remaining_qty === 0 && log.plan_id) {
+        uni.showModal({
+          title: '已打卡，这盒药已用完',
+          content: '登记库存已为零，服药计划不会自动暂停。如果需要调整后续提醒，请查看计划。',
+          confirmText: '查看计划', cancelText: '知道了',
+          success: r => {
+            if (r.confirm && family.memberId === log.member_id) {
+              uni.navigateTo({ url: '/pages-health/plan/edit?id=' + encodeURIComponent(log.plan_id), fail: notify })
+            }
+          }
+        })
+      } else {
+        notify(status === 'skipped' ? '已记录跳过' : result.remaining_qty == null ? '已记录服药' : '已服药，库存剩余 ' + result.remaining_qty + ' ' + log.single_dose_unit)
+      }
     }
     await Promise.all([plan.refresh(), box.refresh()])
   } catch (e) { notify(e) } finally { marking.value = '' }
