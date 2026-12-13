@@ -19,6 +19,10 @@
     </view>
     <view class="card"><view class="between"><text class="title">通知权限</text><text class="tag">{{ state.notifications ? '已允许' : state.mode === 'native' ? '待开启' : '查看端侧说明' }}</text></view>
       <text class="hint">{{ state.message }}</text><button class="link" :disabled="busy" @tap="perform(requestAlarmPermissions)">申请通知或订阅权限 ›</button></view>
+    <view v-if="isWeb" class="card"><view class="between"><text class="title">浏览器通知</text><text class="tag">{{ webTag }}</text></view>
+      <text class="hint">到点时页面内会弹窗并响铃；开启浏览器通知后，即使切到别的标签页也能看到系统提示。需要保持药安心页面在浏览器中打开，关闭浏览器后不再提醒。</text>
+      <button class="link" :disabled="busy" @tap="enableWebNotify">开启浏览器通知 ›</button>
+      <button class="link" :disabled="busy" @tap="perform(notifyTest)">发送测试提醒 ›</button></view>
     <view class="card"><view class="between"><text class="title">应用定时通知</text><text class="tag">{{ exactLabel }}</text></view>
       <text class="hint">药安心按计划发通知，不会自动向手机时钟添加闹钟。Android 12 及以上可在「闹钟和提醒」中授权。iOS 使用日历通知。</text>
       <button class="link" :disabled="busy" @tap="perform(openAlarmSettings)">打开系统设置 ›</button></view>
@@ -38,16 +42,24 @@ import { useUser } from '../../stores/user.js'
 import { usePlan } from '../../stores/plan.js'
 import { dateText } from '../../utils/format.js'
 import { checkAlarmPermissions, requestAlarmPermissions, sendTestAlarm, openAlarmSettings, upcomingAlarms, addCalendarAlarm, phoneClockAccess, openPhoneClock } from '../../utils/alarm-bridge.js'
+import { requestWebNotification, notifyTest, webNotificationState } from '../../utils/due-watcher.js'
+let isWeb = false
+// #ifdef H5
+isWeb = true
+// #endif
 const user = useUser(), plan = usePlan()
 const state = ref({}), feedback = ref(''), busy = ref(false), choice = ref(0)
 const platform = uni.getSystemInfoSync().platform
 const access = ref('unsupported'), clockTime = ref(''), clockBusy = ref(false), clockFeedback = ref('')
+const webPermission = ref('unsupported')
+const webTag = computed(() => !isWeb ? '' : webPermission.value === 'granted' ? '已开启' : webPermission.value === 'denied' ? '已拒绝' : webPermission.value === 'unsupported' ? '不支持' : '未开启')
 const exactLabel = computed(() => state.value.mode !== 'native' ? '端侧适配' : platform === 'ios' ? '日历通知' : state.value.exact ? '已允许' : '待开启')
 const upcoming = computed(() => upcomingAlarms(plan.currentPlans, plan.currentLogs))
 const calendarOptions = computed(() => upcoming.value.map(e => dateText(e.timestamp) + ' ' + e.body.split(' · ')[0] + ' ' + e.title))
 onShow(async () => {
   access.value = phoneClockAccess()
   state.value = await checkAlarmPermissions()
+  if (isWeb) webPermission.value = webNotificationState().permission
   choice.value = 0
   await plan.refresh()
 })
@@ -84,6 +96,15 @@ async function perform(fn) {
     feedback.value = result.message
     if (fn === requestAlarmPermissions) { state.value = result; await plan.refresh() }
   } catch (e) { feedback.value = e.errMsg || e.message } finally { busy.value = false }
+}
+async function enableWebNotify() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    const result = await requestWebNotification()
+    webPermission.value = result.permission
+    feedback.value = result.message
+  } catch (e) { feedback.value = e?.message || e } finally { busy.value = false }
 }
 function writeCalendar() { perform(() => addCalendarAlarm(upcoming.value[choice.value])) }
 </script>

@@ -13,6 +13,7 @@ import { useUser } from './stores/user.js'
 import { useMedbox } from './stores/medbox.js'
 import { familyCall, needsLogin, runtimeMode } from './utils/cloud-client.js'
 import { notify } from './utils/format.js'
+import { startDueWatcher } from './utils/due-watcher.js'
 
 // #ifdef APP-PLUS
 let binding = null
@@ -63,6 +64,8 @@ async function onPush(event) {
 
 onLaunch(() => {
   uni.hideTabBar({ animation: false, fail: () => {} })
+  // 到点提醒：任何页面都会轮询当天待服流水并弹窗（App 原生闹钟可用时自动让位）。
+  startDueWatcher()
   // #ifdef APP-PLUS
   try { uni.onPushMessage?.(onPush) } catch { /* 部分标准基座缺少推送模块 */ }
   watch(() => [useFamily().uid, useFamily().familyId], refreshBinding)
